@@ -285,8 +285,8 @@ class HybridRetriever:
             base_lex = 0.55 * max(0.0, d_score) + 0.45 * (1.0 - math.exp(-0.5 * max(0.0, b_score)))
             syn_boost = float(boosts.get(doc_id, 0.0))
             syn_w = float(weights.get(doc_id, 0.45))
-            # Online STDP modulation shifts score when plasticity updates incoming weights
-            stdp_gain = (syn_w - 0.45) * 0.90 + min(0.45, syn_boost * 0.18)
+            # Online STDP & inhibitory modulation shifts score (negative weights actively suppress superseded docs)
+            stdp_gain = (syn_w - 0.45) * 0.90 + max(-0.85, min(0.45, syn_boost * 0.18))
             final_score = max(0.0, 0.50 * norm_rrf + 0.50 * base_lex + synaptic_alpha * stdp_gain)
 
             results.append(

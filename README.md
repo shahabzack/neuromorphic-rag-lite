@@ -112,17 +112,25 @@ brain.export_3d_map("synaptic_map_3d.html")
 }
 ```
 
-Exposes **8 tools** out of the box (`v0.2.0`): `ingest_memory`, `ingest_obsidian_vault`, `spike_query`, `reinforce_synapse`, `apply_homeostasis`, `measure_coherence`, `export_3d_map`, and `get_memory_stats`.
+Exposes **14 tools** out of the box (`v0.3.0`): `ingest_memory`, `ingest_external_quarantine`, `ingest_obsidian_vault`, `spike_query` (with Epistemic Confidence Gate), `reinforce_synapse`, `supersede_memory`, `explain_trace`, `snapshot_memory`, `rollback_memory`, `consolidate_memory`, `apply_homeostasis`, `measure_coherence`, `export_3d_map`, and `get_memory_stats`.
 
 ---
 
-## ✨ What's New in `v0.2.0`
+## ✨ What's New in `v0.3.0`
+
+1. **Inhibitory Synapses & Contradiction Resolution (`supersede`):** Negative synaptic weights down to `-1.0` plus temporal decay suppress outdated facts cleanly in favor of verified updates.
+2. **Epistemic Confidence Gate (`confidence`, `coherence_r`, `rank_gap`, `recommended_action`):** Every `query()` computes **Collective Phase Coherence** (Kuramoto $R(t)$) and top-rank separation to emit `high` / `medium` / `low` confidence guidance.
+3. **Atomic WAL Snapshots, Rollback, Explainability & Consolidation (`snapshot`, `rollback`, `explain`, `consolidate`):** Online `sqlite3.Connection.backup()` state travel, full causal trace auditing, and offline sleep consolidation.
+4. **External Quarantine Tier (`ingest_external_quarantine`, `max_drift=0.08`):** Untrusted external inputs cannot hijack synaptic weights until verified and promoted.
+5. **Versioned SQLite Migrations (`PRAGMA user_version = 3`) & Multi-Threaded WAL Locking.**
+
+## ✨ Previous `v0.2.0` Highlights
 
 1. **Obsidian & Zettelkasten Vault Ingestion (`ingest_obsidian_vault`):** Parses `.md` notes, frontmatter, `#tags`, and `[[Wikilinks]]`, automatically wiring high-weight bidirectional synapses so your agent inherits your personal knowledge graph instantly.
 2. **Biological Homeostatic Synaptic Scaling (`apply_homeostasis`):** Multiplicative normalization prevents Winner-Takes-All weight saturation across months of 24/7 operation.
 3. **Multi-Agent Shared Synaptic Graph (`agent_id` + SQLite WAL):** Multiple specialized agents (`research_agent`, `coder_agent`, `marketing_agent`) share and reinforce one concurrent-safe synaptic graph (`get_agent_contributions()`).
 4. **Multimodal Spiking Nodes (`ingest_multimodal`):** Combine `text`, `image`, and `audio` memory nodes with custom embeddings (e.g., `embeddinggemma-2` or CLIP).
-5. **Biophysical Kuramoto & Brian2 Bridge (`measure_coherence`):** Computes live collective phase synchronization order parameter $R(t)$ vs. dissipation directly over your synaptic graph (pure NumPy out of the box, optional `Brian2` via `pip install "neuromorphic-rag-lite[bio]"`).
+5. **Biophysical Collective Phase Coherence Bridge (`measure_coherence`):** Computes live **Collective Phase Coherence** $R(t)$ (Kuramoto coupled oscillators) vs. dissipation directly over your synaptic graph (pure NumPy out of the box, optional `Brian2` via `pip install "neuromorphic-rag-lite[bio]"`).
 
 ---
 

@@ -119,12 +119,12 @@ class LIFSpikeGraph:
             else:
                 current = 0.0
 
-            v_mem = (1.0 - leak) * base_v + current
+            v_mem = ((1.0 - leak) * base_v + current) * float(node.get("decay_factor", 1.0))
             potentials[nid] = v_mem
             if v_mem >= thresh:
                 hop1_fired.append(nid)
 
-        # Hop 2: Synaptic spreading activation from firing pre-synaptic neurons
+        # Hop 2: Synaptic spreading activation (supports excitatory > 0 AND inhibitory < 0 synapses!)
         hop2_fired: Dict[str, float] = {}
         for src_id in hop1_fired:
             src_strength = min(1.5, potentials[src_id])
@@ -136,6 +136,8 @@ class LIFSpikeGraph:
                 dst_thresh = float(node_map[dst_id].get("threshold", self.threshold))
                 if potentials[dst_id] >= dst_thresh and dst_id not in hop1_fired:
                     hop2_fired[dst_id] = potentials[dst_id]
+                elif dst_id in hop2_fired and potentials[dst_id] < dst_thresh:
+                    hop2_fired.pop(dst_id, None)
 
         # Collect fired neurons sorted by membrane potential
         fired: List[FiredNeuron] = []
@@ -182,10 +184,10 @@ class LIFSpikeGraph:
                 route_scores[fn.label] += fn.membrane_potential
         selected_route = max(route_scores.items(), key=lambda kv: kv[1])[0]
 
-        # Compute synaptic boost map for document nodes
+        # Compute synaptic boost map for document nodes (preserves negative inhibitory suppression)
         doc_boosts: Dict[str, float] = {}
         for nid, v_mem in potentials.items():
-            if nid.startswith("doc:") and v_mem > 0.05:
+            if nid.startswith("doc:") and abs(v_mem) > 0.05:
                 doc_id = nid.split(":", 1)[1]
                 doc_boosts[doc_id] = round(v_mem, 4)
 

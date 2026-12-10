@@ -1,7 +1,8 @@
-"""Zero-dependency JSON-RPC 2.0 MCP (Model Context Protocol) stdio server.
+"""Zero-dependency JSON-RPC 2.0 MCP (Model Context Protocol) stdio server (v0.3.0 — 14 Tools).
 
-Allows Hermes, Claude Desktop, Cursor, and Antigravity agents to plug directly
-into a live NeuromorphicMemory instance with zero external MCP SDK required.
+Allows Hermes Desktop, Claude Desktop, Cursor, and Antigravity agents to plug directly
+into a live NeuromorphicMemory v0.3.0 instance (Inhibitory Synapses, Epistemic Confidence Gate,
+Quarantine Tier, Atomic Snapshots/Rollback, Explainability, Consolidation & Collective Phase Coherence).
 
 Run:
     neuromorphic-rag-mcp --storage ./local_brain --mode mram_multistate
@@ -19,11 +20,33 @@ from .memory import NeuromorphicMemory
 TOOLS: List[Dict[str, Any]] = [
     {
         "name": "ingest_memory",
-        "description": "Ingest one or more knowledge passages into the neuromorphic hybrid vector+synapse graph.",
+        "description": "Ingest trusted knowledge passages into the neuromorphic hybrid vector+synapse graph.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"texts": {"type": "array", "items": {"type": "string"}}},
+            "required": ["texts"],
+        },
+    },
+    {
+        "name": "ingest_external_quarantine",
+        "description": "Ingest untrusted external web/agent texts into Quarantine Tier (max STDP drift capped at 0.08).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "texts": {"type": "array", "items": {"type": "string"}},
+                "source": {"type": "string", "default": "external_web"},
+            },
+            "required": ["texts"],
+        },
+    },
+    {
+        "name": "ingest_admin_sovereign",
+        "description": "Ingest owner's authoritative admin directives (trust_tier='admin_sovereign', no quarantine drift cap, priority weight 0.78).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "texts": {"type": "array", "items": {"type": "string"}},
+                "source": {"type": "string", "default": "owner_admin_directive"},
             },
             "required": ["texts"],
         },
@@ -42,7 +65,7 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "spike_query",
-        "description": "Route a query through LIF neurons and retrieve top-K documents via Qdrant Hybrid RRF + STDP weights.",
+        "description": "Route a query through LIF neurons, retrieve top-K docs via Qdrant Hybrid RRF, and return Epistemic Confidence Gate (high/medium/low + recommended_action).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -68,8 +91,59 @@ TOOLS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "supersede_memory",
+        "description": "Resolve contradictions by wiring negative inhibitory synapses (-0.85) + temporal decay against old_doc_id in favor of new_doc_id.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "old_doc_id": {"type": "string"},
+                "new_doc_id": {"type": "string"},
+                "reason": {"type": "string", "default": ""},
+            },
+            "required": ["old_doc_id", "new_doc_id"],
+        },
+    },
+    {
+        "name": "explain_trace",
+        "description": "Return full causal explanation for a trace_id (fired neurons, synaptic paths, inhibitions, confidence gate).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"trace_id": {"type": "string"}},
+            "required": ["trace_id"],
+        },
+    },
+    {
+        "name": "snapshot_memory",
+        "description": "Create an atomic SQLite WAL backup snapshot labeled with a string tag.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"label": {"type": "string"}},
+            "required": ["label"],
+        },
+    },
+    {
+        "name": "rollback_memory",
+        "description": "Atomically restore synaptic state from a verified snapshot via reverse sqlite3.Connection.backup().",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"label": {"type": "string"}},
+            "required": ["label"],
+        },
+    },
+    {
+        "name": "consolidate_memory",
+        "description": "Run offline consolidation cycle (homeostasis + temporal leak + dead-edge pruning + quarantine promotion).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "decay_rate": {"type": "number", "default": 0.03},
+                "prune_threshold": {"type": "number", "default": 0.05},
+            },
+        },
+    },
+    {
         "name": "apply_homeostasis",
-        "description": "Apply biological homeostatic synaptic scaling to prevent Winner-Takes-All weight saturation.",
+        "description": "Apply biological homeostatic synaptic scaling to prevent Winner-Takes-All saturation.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -80,7 +154,7 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "measure_coherence",
-        "description": "Measure Kuramoto phase synchronization order parameter R(t) and dissipation over the live synaptic graph.",
+        "description": "Measure Collective Phase Coherence R(t) (Kuramoto) and dissipation over the live synaptic graph.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -95,14 +169,12 @@ TOOLS: List[Dict[str, Any]] = [
         "description": "Export the current 3D synaptic & vector topology map to an interactive HTML file.",
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "output_path": {"type": "string", "default": "synaptic_map_3d.html"},
-            },
+            "properties": {"output_path": {"type": "string", "default": "synaptic_map_3d.html"}},
         },
     },
     {
         "name": "get_memory_stats",
-        "description": "Return node, synapse, trace, backend, and plasticity mode statistics.",
+        "description": "Return schema_version, node, synapse, inhibitory, quarantine, trace, backend, and plasticity statistics.",
         "inputSchema": {"type": "object", "properties": {}},
     },
 ]
@@ -124,7 +196,7 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "neuromorphic-rag-lite", "version": "0.2.0"},
+                "serverInfo": {"name": "neuromorphic-rag-lite", "version": "0.3.0"},
             },
         }
 
@@ -138,6 +210,12 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
             if name == "ingest_memory":
                 ids = brain.ingest_texts(args.get("texts", []))
                 payload: Any = {"ingested_doc_ids": ids, "count": len(ids)}
+            elif name == "ingest_external_quarantine":
+                ids = brain.ingest_external_quarantine(args.get("texts", []), source=str(args.get("source", "external_web")))
+                payload = {"quarantined_doc_ids": ids, "count": len(ids), "max_drift": 0.08}
+            elif name == "ingest_admin_sovereign":
+                ids = brain.ingest_admin_sovereign(args.get("texts", []), source=str(args.get("source", "owner_admin_directive")))
+                payload = {"sovereign_doc_ids": ids, "count": len(ids), "trust_tier": "admin_sovereign"}
             elif name == "ingest_obsidian_vault":
                 rep_v = brain.ingest_obsidian_vault(
                     vault_path=str(args["vault_path"]),
@@ -159,6 +237,10 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
                     "agent_id": res.agent_id,
                     "route": res.route,
                     "routing_ms": res.routing_ms,
+                    "confidence": res.confidence,
+                    "coherence_r": res.coherence_r,
+                    "rank_gap": res.rank_gap,
+                    "recommended_action": res.recommended_action,
                     "fired_neurons": [
                         {"id": n.node_id, "label": n.label, "v_m": n.membrane_potential, "hop": n.hop}
                         for n in res.fired_neurons[:8]
@@ -181,9 +263,40 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
                     "plasticity_mode": rep.plasticity_mode,
                     "updated_count": len(rep.updated_synapses),
                     "changes": [
-                        {"src": c.src_id, "dst": c.dst_id, "old": c.old_weight, "new": c.new_weight, "state": c.state_index}
+                        {
+                            "src": c.src_id,
+                            "dst": c.dst_id,
+                            "old": c.old_weight,
+                            "new": c.new_weight,
+                            "delta": c.delta,
+                            "state": c.state_index,
+                            "drift_capped": c.drift_capped,
+                        }
                         for c in rep.updated_synapses[:10]
                     ],
+                }
+            elif name == "supersede_memory":
+                payload = brain.supersede(
+                    old_doc_id=str(args["old_doc_id"]),
+                    new_doc_id=str(args["new_doc_id"]),
+                    reason=str(args.get("reason", "")),
+                )
+            elif name == "explain_trace":
+                payload = brain.explain(str(args["trace_id"]))
+            elif name == "snapshot_memory":
+                payload = brain.snapshot(str(args["label"]))
+            elif name == "rollback_memory":
+                payload = brain.rollback(str(args["label"]))
+            elif name == "consolidate_memory":
+                crep_c = brain.consolidate(
+                    decay_rate=float(args.get("decay_rate", 0.03)),
+                    prune_threshold=float(args.get("prune_threshold", 0.05)),
+                )
+                payload = {
+                    "homeostasis_scaled": crep_c.homeostasis_scaled,
+                    "decayed_synapses": crep_c.decayed_synapses,
+                    "pruned_synapses": crep_c.pruned_synapses,
+                    "promoted_from_quarantine": crep_c.promoted_from_quarantine,
                 }
             elif name == "apply_homeostasis":
                 hrep = brain.apply_homeostasis(
@@ -228,10 +341,7 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {
-                    "isError": True,
-                    "content": [{"type": "text", "text": f"Error: {exc}"}],
-                },
+                "result": {"isError": True, "content": [{"type": "text", "text": f"Error: {exc}"}]},
             }
 
     return {
@@ -242,7 +352,7 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="neuromorphic-rag-lite MCP stdio server")
+    parser = argparse.ArgumentParser(description="neuromorphic-rag-lite v0.3.0 MCP stdio server")
     parser.add_argument("--storage", default="./local_brain", help="Storage directory (or :memory:)")
     parser.add_argument("--mode", default="mram_multistate", choices=["mram_multistate", "float"])
     args = parser.parse_args()

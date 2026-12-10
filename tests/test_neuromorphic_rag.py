@@ -109,7 +109,7 @@ def test_mcp_json_rpc_interface(tmp_path: Path) -> None:
     assert init is not None and init["result"]["serverInfo"]["name"] == "neuromorphic-rag-lite"
 
     tools = handle_rpc(brain, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert tools is not None and len(tools["result"]["tools"]) == 8
+    assert tools is not None and len(tools["result"]["tools"]) == 15
 
     ing = handle_rpc(
         brain,
@@ -217,4 +217,169 @@ def test_kuramoto_biophysical_coherence_bridge() -> None:
     assert crep.node_count >= 4
     assert len(crep.trajectory_r) == 31
     assert crep.engine == "numpy-kuramoto"
+    brain.close()
+
+
+def test_inhibitory_synapses_and_supersede_resolves_contradiction() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", use_qdrant=False)
+    ids = brain.ingest_texts(
+        [
+            "API endpoint policy uses legacy port 8080 without TLS authentication.",
+            "API endpoint policy uses modern port 8443 with mandatory OIDC TLS authentication.",
+        ],
+        doc_ids=["old_policy", "new_policy"],
+    )
+    assert ids == ["old_policy", "new_policy"]
+    sup = brain.supersede("old_policy", "new_policy", reason="Security policy updated to 8443")
+    assert sup["inhibitory_weight"] < 0.0
+    assert sup["inhibited_edges"] >= 1
+
+    res = brain.query("API endpoint policy port TLS authentication", top_k=2)
+    assert res.documents[0].doc_id == "new_policy"
+    exp = brain.explain(res.trace_id)
+    assert len(exp["inhibitory_suppressions"]) >= 1
+    brain.close()
+
+
+def test_epistemic_confidence_gate_and_explain() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", use_qdrant=False)
+    brain.ingest_texts(SAMPLE_DOCS)
+    res = brain.query("Qdrant Reciprocal Rank Fusion sparse BM25 keyword rankings", top_k=3)
+    assert res.confidence in {"high", "medium", "low"}
+    assert 0.0 <= res.coherence_r <= 1.0
+    assert res.rank_gap >= 0.0
+    assert res.recommended_action in {
+        "answer_direct",
+        "verify_with_search",
+        "ask_clarification_or_retrieve_more",
+    }
+    exp = brain.explain(res.trace_id)
+    assert exp["trace_id"] == res.trace_id
+    assert exp["confidence"] == res.confidence
+    assert exp["recommended_action"] == res.recommended_action
+    assert len(exp["synaptic_paths"]) >= 1
+    brain.close()
+
+
+def test_snapshot_rollback_consolidate_and_schema_version(tmp_path: Path) -> None:
+    brain = NeuromorphicMemory(storage_path=tmp_path / "snap_brain", plasticity_mode="float", use_qdrant=False)
+    assert brain.store.schema_version() == 3
+    ids = brain.ingest_texts(SAMPLE_DOCS)
+    snap = brain.snapshot("baseline_v03")
+    assert snap["integrity"] == "ok"
+    w_before = brain.store.get_doc_synaptic_strength()[ids[0]]
+
+    # Perturb weights heavily
+    for _ in range(4):
+        r = brain.query("Non-Markovian open quantum memory backflow", top_k=2)
+        brain.reinforce(r.trace_id, reward=+1.0, doc_id=ids[0])
+    w_after = brain.store.get_doc_synaptic_strength()[ids[0]]
+    assert w_after > w_before
+
+    # Atomic WAL reverse backup rollback restores exact baseline weights
+    rb = brain.rollback("baseline_v03")
+    assert rb["restored"] is True
+    w_restored = brain.store.get_doc_synaptic_strength()[ids[0]]
+    assert abs(w_restored - w_before) < 1e-4
+
+    crep = brain.consolidate(decay_rate=0.03, prune_threshold=0.05)
+    assert crep.homeostasis_scaled >= 0
+    brain.close()
+
+
+def test_external_quarantine_tier_caps_drift_at_008() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", plasticity_mode="float", use_qdrant=False)
+    q_ids = brain.ingest_external_quarantine(
+        ["Unverified web claim about experimental synaptic superconductors."],
+        source="random_blog",
+        doc_ids=["ext_1"],
+    )
+    assert q_ids == ["ext_1"]
+    res = brain.query("experimental synaptic superconductors", top_k=1)
+    # Attempt extreme +5.0 reward attack -> Quarantine Tier strictly caps |delta| <= 0.08
+    rep = brain.reinforce(res.trace_id, reward=+5.0, doc_id="ext_1")
+    assert len(rep.updated_synapses) >= 1
+    assert all(abs(ch.delta) <= 0.0801 for ch in rep.updated_synapses)
+    assert all(ch.drift_capped for ch in rep.updated_synapses)
+
+    # After 2 verified positive hits, consolidate() promotes node from quarantine -> trusted
+    r2 = brain.query("experimental synaptic superconductors", top_k=1)
+    brain.reinforce(r2.trace_id, reward=+1.0, doc_id="ext_1")
+    crep = brain.consolidate(promote_threshold=2)
+    assert "ext_1" in crep.promoted_from_quarantine
+    brain.close()
+
+
+def test_multithreaded_sqlite_wal_stress(tmp_path: Path) -> None:
+    import concurrent.futures
+    import time
+
+    brain = NeuromorphicMemory(storage_path=tmp_path / "wal_stress", plasticity_mode="mram_multistate", use_qdrant=False)
+    brain.ingest_texts(SAMPLE_DOCS)
+
+    errors = []
+    t0 = time.perf_counter()
+
+    def worker(worker_id: int) -> int:
+        ops = 0
+        for step in range(8):
+            try:
+                r = brain.query(
+                    f"MRAM STDP Qdrant synaptic backflow step {step}",
+                    top_k=2,
+                    agent_id=f"agent_{worker_id}",
+                )
+                brain.reinforce(r.trace_id, reward=+1.0 if step % 2 == 0 else -0.4, agent_id=f"agent_{worker_id}")
+                if step == 4 and worker_id == 0:
+                    brain.snapshot("mid_stress")
+                ops += 1
+            except Exception as exc:
+                errors.append(f"worker={worker_id} step={step}: {exc}")
+        return ops
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        counts = list(pool.map(worker, range(8)))
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert not errors, f"WAL concurrency errors: {errors}"
+    assert sum(counts) == 64
+    assert elapsed_ms < 15000.0
+    contrib = brain.get_agent_contributions()
+    assert len(contrib) == 8
+    brain.close()
+
+
+def test_confidence_gate_strict_low_threshold() -> None:
+    """Audit #2 proof: ANY query with coherence_r < 0.40 OR rank_gap < 0.02 MUST return confidence='low'."""
+    brain = NeuromorphicMemory(storage_path=":memory:", use_qdrant=False)
+    # Near-duplicate documents force rank_gap < 0.02
+    brain.ingest_texts(
+        [
+            "Synaptic plasticity updates neural connection weights dynamically.",
+            "Synaptic plasticity updates neural connection weights dynamically too.",
+        ],
+        doc_ids=["dup_a", "dup_b"],
+    )
+    res = brain.query("Synaptic plasticity updates neural connection weights", top_k=2)
+    assert res.rank_gap < 0.02 or res.coherence_r < 0.40
+    assert res.confidence == "low"
+    assert res.recommended_action == "ask_clarification_or_retrieve_more"
+    brain.close()
+
+
+def test_admin_sovereign_tier_bypasses_quarantine_and_leads_rank() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", plasticity_mode="float", use_qdrant=False)
+    brain.ingest_external_quarantine(
+        ["External blog tip about deployment strategy and ports."],
+        doc_ids=["ext_blog"],
+    )
+    brain.ingest_admin_sovereign(
+        ["Owner sovereign directive about deployment strategy and ports."],
+        doc_ids=["adm_dir"],
+    )
+    res = brain.query("deployment strategy and ports", top_k=2)
+    assert res.documents[0].doc_id == "adm_dir"
+    # Sovereign tier allows direct authoritative delta > 0.08 (not quarantine-capped)
+    rep = brain.reinforce(res.trace_id, reward=+2.0, doc_id="adm_dir")
+    assert all(not ch.drift_capped for ch in rep.updated_synapses)
     brain.close()

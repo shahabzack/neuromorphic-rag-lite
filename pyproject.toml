@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuromorphic-rag-lite"
-version = "0.2.0"
+version = "0.3.0"
 description = "Event-driven, self-organizing RAG memory powered by LIF neurons, online STDP & multistate MRAM plasticity, Qdrant Hybrid RRF, MCP, and interactive 3D topology maps."
 readme = "README.md"
 license = {text = "MIT"}

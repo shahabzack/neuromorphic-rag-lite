@@ -1,7 +1,8 @@
-"""Biophysical Synchronization & Coherence-vs-Dissipation Bridge (Kuramoto + optional Brian2).
+"""Biophysical Collective Phase Coherence & Dissipation Bridge (Kuramoto + optional Brian2).
 
-Measures collective phase coherence R(t) = |(1/N) sum_j exp(i * theta_j)| directly over the
-live synaptic graph of a NeuromorphicMemory instance:
+Measures Collective Phase Coherence R(t) = |(1/N) sum_j exp(i * theta_j)| directly over the
+live synaptic graph of a NeuromorphicMemory instance (a classical coupled-oscillator metric,
+distinct from quantum coherence):
   - Pure-NumPy Kuramoto oscillator engine (zero extra dependencies, runs in milliseconds on CPU).
   - Optional Brian2 biophysical validation hook when installed via `pip install "neuromorphic-rag-lite[bio]"`.
 """
