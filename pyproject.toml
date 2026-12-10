@@ -47,10 +47,11 @@ dev = ["pytest>=8.0.0", "qdrant-client>=1.10.0"]
 
 [project.urls]
 Homepage = "https://aether88.com"
+"Live Lab" = "https://rag.aether88.com"
 Portal = "https://aether0.com"
 Repository = "https://github.com/engineerhossam5/neuromorphic-rag-lite"
 Organization = "https://github.com/aether369QSAM"
-"Live Demo" = "https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite"
+"HF Sandbox" = "https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite"
 Issues = "https://github.com/engineerhossam5/neuromorphic-rag-lite/issues"
 
 [project.scripts]
