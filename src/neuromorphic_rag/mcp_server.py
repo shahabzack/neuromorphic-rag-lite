@@ -29,6 +29,18 @@ TOOLS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "ingest_obsidian_vault",
+        "description": "Ingest an Obsidian or Zettelkasten Markdown vault and wire [[Wikilinks]] as high-weight synapses.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "vault_path": {"type": "string"},
+                "wikilink_weight": {"type": "number", "default": 0.82},
+            },
+            "required": ["vault_path"],
+        },
+    },
+    {
         "name": "spike_query",
         "description": "Route a query through LIF neurons and retrieve top-K documents via Qdrant Hybrid RRF + STDP weights.",
         "inputSchema": {
@@ -36,6 +48,7 @@ TOOLS: List[Dict[str, Any]] = [
             "properties": {
                 "query": {"type": "string"},
                 "top_k": {"type": "integer", "default": 3},
+                "agent_id": {"type": "string", "default": "default"},
             },
             "required": ["query"],
         },
@@ -49,8 +62,32 @@ TOOLS: List[Dict[str, Any]] = [
                 "trace_id": {"type": "string"},
                 "reward": {"type": "number"},
                 "doc_id": {"type": "string"},
+                "agent_id": {"type": "string"},
             },
             "required": ["trace_id", "reward"],
+        },
+    },
+    {
+        "name": "apply_homeostasis",
+        "description": "Apply biological homeostatic synaptic scaling to prevent Winner-Takes-All weight saturation.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target_mean": {"type": "number", "default": 0.55},
+                "strength": {"type": "number", "default": 0.4},
+            },
+        },
+    },
+    {
+        "name": "measure_coherence",
+        "description": "Measure Kuramoto phase synchronization order parameter R(t) and dissipation over the live synaptic graph.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "steps": {"type": "integer", "default": 40},
+                "coupling": {"type": "number", "default": 1.6},
+                "dissipation": {"type": "number", "default": 0.15},
+            },
         },
     },
     {
@@ -87,7 +124,7 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "neuromorphic-rag-lite", "version": "0.1.0"},
+                "serverInfo": {"name": "neuromorphic-rag-lite", "version": "0.2.0"},
             },
         }
 
@@ -101,10 +138,25 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
             if name == "ingest_memory":
                 ids = brain.ingest_texts(args.get("texts", []))
                 payload: Any = {"ingested_doc_ids": ids, "count": len(ids)}
+            elif name == "ingest_obsidian_vault":
+                rep_v = brain.ingest_obsidian_vault(
+                    vault_path=str(args["vault_path"]),
+                    wikilink_weight=float(args.get("wikilink_weight", 0.82)),
+                )
+                payload = {
+                    "files_ingested": rep_v.files_ingested,
+                    "wikilinks_wired": rep_v.wikilinks_wired,
+                    "tag_synapses_wired": rep_v.tag_synapses_wired,
+                }
             elif name == "spike_query":
-                res = brain.query(str(args["query"]), top_k=int(args.get("top_k", 3)))
+                res = brain.query(
+                    str(args["query"]),
+                    top_k=int(args.get("top_k", 3)),
+                    agent_id=str(args.get("agent_id", "default")),
+                )
                 payload = {
                     "trace_id": res.trace_id,
+                    "agent_id": res.agent_id,
                     "route": res.route,
                     "routing_ms": res.routing_ms,
                     "fired_neurons": [
@@ -121,15 +173,43 @@ def handle_rpc(brain: NeuromorphicMemory, msg: Dict[str, Any]) -> Dict[str, Any]
                     trace_id=str(args["trace_id"]),
                     reward=float(args["reward"]),
                     doc_id=args.get("doc_id"),
+                    agent_id=args.get("agent_id"),
                 )
                 payload = {
                     "trace_id": rep.trace_id,
+                    "agent_id": rep.agent_id,
                     "plasticity_mode": rep.plasticity_mode,
                     "updated_count": len(rep.updated_synapses),
                     "changes": [
                         {"src": c.src_id, "dst": c.dst_id, "old": c.old_weight, "new": c.new_weight, "state": c.state_index}
                         for c in rep.updated_synapses[:10]
                     ],
+                }
+            elif name == "apply_homeostasis":
+                hrep = brain.apply_homeostasis(
+                    target_mean=float(args.get("target_mean", 0.55)),
+                    strength=float(args.get("strength", 0.40)),
+                )
+                payload = {
+                    "scaled_synapses": hrep.scaled_synapses,
+                    "mean_before": hrep.mean_before,
+                    "mean_after": hrep.mean_after,
+                    "max_before": hrep.max_before,
+                    "max_after": hrep.max_after,
+                }
+            elif name == "measure_coherence":
+                crep = brain.measure_coherence(
+                    steps=int(args.get("steps", 40)),
+                    coupling=float(args.get("coupling", 1.6)),
+                    dissipation=float(args.get("dissipation", 0.15)),
+                )
+                payload = {
+                    "order_parameter_r": crep.order_parameter_r,
+                    "initial_r": crep.initial_r,
+                    "dissipation_index": crep.dissipation_index,
+                    "node_count": crep.node_count,
+                    "edge_count": crep.edge_count,
+                    "engine": crep.engine,
                 }
             elif name == "export_3d_map":
                 out = brain.export_3d_map(args.get("output_path", "synaptic_map_3d.html"))

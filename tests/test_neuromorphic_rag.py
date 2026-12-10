@@ -109,7 +109,7 @@ def test_mcp_json_rpc_interface(tmp_path: Path) -> None:
     assert init is not None and init["result"]["serverInfo"]["name"] == "neuromorphic-rag-lite"
 
     tools = handle_rpc(brain, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert tools is not None and len(tools["result"]["tools"]) == 5
+    assert tools is not None and len(tools["result"]["tools"]) == 8
 
     ing = handle_rpc(
         brain,
@@ -134,4 +134,87 @@ def test_mcp_json_rpc_interface(tmp_path: Path) -> None:
     data = json.loads(qres["result"]["content"][0]["text"])
     assert data["trace_id"].startswith("tr_")
     assert len(data["documents"]) == 2
+    brain.close()
+
+
+def test_obsidian_vault_ingestion_wires_wikilinks(tmp_path: Path) -> None:
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "Quantum_Memory.md").write_text(
+        "---\ntitle: Quantum Memory\ntags: [quantum, non_markovian]\n---\n"
+        "Open quantum systems preserve coherence via [[Synaptic_Plasticity]] and #memory_backflow.",
+        encoding="utf-8",
+    )
+    (vault / "Synaptic_Plasticity.md").write_text(
+        "# Synaptic Plasticity\nSTDP and MRAM-8 weights link directly back to [[Quantum_Memory|QM]].",
+        encoding="utf-8",
+    )
+    brain = NeuromorphicMemory(storage_path=tmp_path / "brain", use_qdrant=False)
+    rep = brain.ingest_obsidian_vault(vault, wikilink_weight=0.84)
+    assert rep.files_ingested == 2
+    assert rep.wikilinks_wired == 2
+    assert rep.tag_synapses_wired >= 3
+    res = brain.query("Quantum coherence and memory backflow", top_k=2)
+    assert len(res.documents) == 2
+    brain.close()
+
+
+def test_homeostatic_synaptic_scaling_prevents_saturation() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", plasticity_mode="float", use_qdrant=False)
+    ids = brain.ingest_texts(SAMPLE_DOCS)
+    # Saturate one pathway via repeated strong LTP
+    for _ in range(8):
+        r = brain.query("MRAM discrete conductance", top_k=2)
+        brain.reinforce(r.trace_id, reward=+1.0, doc_id=ids[3])
+    hrep = brain.apply_homeostasis(target_mean=0.52, strength=0.65)
+    assert hrep.scaled_synapses >= 1
+    assert hrep.max_after <= hrep.max_before
+    brain.close()
+
+
+def test_multi_agent_shared_synaptic_graph(tmp_path: Path) -> None:
+    shared_dir = tmp_path / "shared_brain"
+    research_agent = NeuromorphicMemory(storage_path=shared_dir, use_qdrant=False)
+    research_agent.ingest_texts(SAMPLE_DOCS)
+    r_res = research_agent.query("Non-Markovian quantum backflow", top_k=2, agent_id="research_agent")
+    research_agent.reinforce(r_res.trace_id, reward=+1.0, agent_id="research_agent")
+
+    # Second agent opens the exact same SQLite WAL graph and inherits learned weights immediately
+    coder_agent = NeuromorphicMemory(storage_path=shared_dir, use_qdrant=False)
+    c_res = coder_agent.query("Qdrant hybrid BM25 ranking", top_k=2, agent_id="coder_agent")
+    coder_agent.reinforce(c_res.trace_id, reward=+1.0, agent_id="coder_agent")
+
+    contrib = coder_agent.get_agent_contributions()
+    assert "research_agent" in contrib and contrib["research_agent"]["traces"] >= 1
+    assert "coder_agent" in contrib and contrib["coder_agent"]["traces"] >= 1
+    research_agent.close()
+    coder_agent.close()
+
+
+def test_multimodal_spiking_nodes() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", vector_dim=16, use_qdrant=False)
+    vec_img = [0.25] * 16
+    vec_aud = [0.1] * 8 + [0.4] * 8
+    ids = brain.ingest_multimodal(
+        [
+            {"text": "3D diagram of MRAM vortex synaptic array", "modality": "image", "vector": vec_img, "title": "MRAM Array Diagram"},
+            {"text": "Lecture audio clip explaining STDP plasticity timing", "modality": "audio", "vector": vec_aud, "title": "STDP Lecture Audio"},
+        ]
+    )
+    assert len(ids) == 2
+    res = brain.query("STDP lecture audio timing", top_k=2)
+    assert len(res.documents) == 2
+    assert any(d.metadata.get("modality") == "audio" for d in res.documents)
+    brain.close()
+
+
+def test_kuramoto_biophysical_coherence_bridge() -> None:
+    brain = NeuromorphicMemory(storage_path=":memory:", use_qdrant=False)
+    brain.ingest_texts(SAMPLE_DOCS)
+    crep = brain.measure_coherence(steps=30, coupling=2.2, dissipation=0.05)
+    assert 0.0 <= crep.order_parameter_r <= 1.0
+    assert 0.0 <= crep.dissipation_index <= 1.0
+    assert crep.node_count >= 4
+    assert len(crep.trajectory_r) == 31
+    assert crep.engine == "numpy-kuramoto"
     brain.close()

@@ -147,11 +147,27 @@ class HybridRetriever:
             self._df[term] = self._df.get(term, 0) + 1
 
     def add_document(
-        self, doc_id: str, text: str, metadata: Optional[Dict[str, object]] = None
+        self,
+        doc_id: str,
+        text: str,
+        metadata: Optional[Dict[str, object]] = None,
+        vector: Optional[Sequence[float]] = None,
     ) -> np.ndarray:
-        """Index one document into dense vector storage and BM25 sparse index."""
+        """Index one document into dense vector storage and BM25 sparse index.
+
+        Optionally accepts a precomputed ``vector`` (e.g., from multimodal models like
+        ``embeddinggemma-2`` or CLIP) for multimodal spiking memory nodes.
+        """
         meta = dict(metadata or {})
-        vec = self._embed(text)
+        if vector is not None:
+            vec = np.asarray(vector, dtype=np.float32).reshape(-1)
+            norm = float(np.linalg.norm(vec))
+            if norm > 1e-8:
+                vec = vec / norm
+            if vec.shape[0] != self.vector_dim and len(self._vectors) == 0:
+                self.vector_dim = int(vec.shape[0])
+        else:
+            vec = self._embed(text)
         self._cache_doc(doc_id, text, vec, meta)
 
         if self._qdrant is not None:

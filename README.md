@@ -112,7 +112,17 @@ brain.export_3d_map("synaptic_map_3d.html")
 }
 ```
 
-Exposes 5 tools out of the box: `ingest_memory`, `spike_query`, `reinforce_synapse`, `export_3d_map`, and `get_memory_stats`.
+Exposes **8 tools** out of the box (`v0.2.0`): `ingest_memory`, `ingest_obsidian_vault`, `spike_query`, `reinforce_synapse`, `apply_homeostasis`, `measure_coherence`, `export_3d_map`, and `get_memory_stats`.
+
+---
+
+## ✨ What's New in `v0.2.0`
+
+1. **Obsidian & Zettelkasten Vault Ingestion (`ingest_obsidian_vault`):** Parses `.md` notes, frontmatter, `#tags`, and `[[Wikilinks]]`, automatically wiring high-weight bidirectional synapses so your agent inherits your personal knowledge graph instantly.
+2. **Biological Homeostatic Synaptic Scaling (`apply_homeostasis`):** Multiplicative normalization prevents Winner-Takes-All weight saturation across months of 24/7 operation.
+3. **Multi-Agent Shared Synaptic Graph (`agent_id` + SQLite WAL):** Multiple specialized agents (`research_agent`, `coder_agent`, `marketing_agent`) share and reinforce one concurrent-safe synaptic graph (`get_agent_contributions()`).
+4. **Multimodal Spiking Nodes (`ingest_multimodal`):** Combine `text`, `image`, and `audio` memory nodes with custom embeddings (e.g., `embeddinggemma-2` or CLIP).
+5. **Biophysical Kuramoto & Brian2 Bridge (`measure_coherence`):** Computes live collective phase synchronization order parameter $R(t)$ vs. dissipation directly over your synaptic graph (pure NumPy out of the box, optional `Brian2` via `pip install "neuromorphic-rag-lite[bio]"`).
 
 ---
 
@@ -136,8 +146,8 @@ python benchmarks/run_benchmark.py
 
 ## 🌐 Try It Live Without Installing
 
-Launch the **3-Tab Interactive Gradio Sandbox** directly in your browser on Hugging Face Spaces:
-👉 **[Live Sandbox on Hugging Face Spaces](https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite)**
+Launch the **3-Tab Interactive Sandbox** directly in your browser (zero install):
+👉 **[Live Interactive Lab — rag.aether88.com](https://rag.aether88.com)** | **[Hugging Face Spaces Mirror](https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite)**
 
 1. **Live Spike & Retrieval Playground** — Watch LIF neurons fire and Qdrant Hybrid RRF rank passages in milliseconds.
 2. **Online STDP & MRAM Plasticity Lab** — Click `👍 Helpful (LTP)` or `👎 Irrelevant (LTD)` and watch synaptic weights and rankings shift instantly with zero retraining.
@@ -147,9 +157,9 @@ Launch the **3-Tab Interactive Gradio Sandbox** directly in your browser on Hugg
 
 ## 🗺️ Roadmap
 
-- [x] **v0.1.0:** LIF 2-hop router, online Float STDP & 8-state MRAM quantized plasticity, Qdrant Hybrid RRF, native MCP stdio server, 3D interactive HTML canvas, Gradio Live Sandbox.
-- [ ] **v0.2.0:** PyPI release, pluggable Ollama multimodal embedders (`embeddinggemma-2`, `qwen3-embedding`), and automated homeostatic synaptic pruning.
-- [ ] **v0.3.0:** Multi-agent shared synaptic graph & optional `Brian2` biophysical SNN validation bridge.
+- [x] **v0.1.0:** LIF 2-hop router, online Float STDP & 8-state MRAM quantized plasticity, Qdrant Hybrid RRF, native MCP stdio server, 3D interactive HTML canvas, Live Browser Sandbox.
+- [x] **v0.2.0:** PyPI OIDC Trusted Publishing (`pip install neuromorphic-rag-lite`), `ingest_obsidian_vault` (`[[Wikilinks]]`), Homeostatic Synaptic Scaling, Multi-Agent Shared SQLite WAL Graph, Multimodal Spiking Nodes, and Kuramoto / `Brian2` Biophysical Coherence Bridge (`8` MCP tools + `https://rag.aether88.com`).
+- [ ] **v0.3.0:** Encrypted Cloud Synaptic Sync (`aether369QSAM` Enterprise), real-time WebSocket 3D spike telemetry, and DSPy self-optimizing routing prompts.
 
 ---
 
