@@ -2,6 +2,7 @@
 
 **Event-driven, self-organizing RAG memory powered by Leaky Integrate-and-Fire (LIF) neurons, online STDP & multistate MRAM synaptic plasticity, Qdrant Hybrid RRF, native MCP tools, and interactive 3D topology maps.**
 
+[![PyPI version](https://img.shields.io/pypi/v/neuromorphic-rag-lite.svg?color=brightgreen)](https://pypi.org/project/neuromorphic-rag-lite/)
 [![CI Tests](https://github.com/engineerhossam5/neuromorphic-rag-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/engineerhossam5/neuromorphic-rag-lite/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
