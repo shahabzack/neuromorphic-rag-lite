@@ -99,6 +99,21 @@ brain.export_3d_map("synaptic_map_3d.html")
 
 ---
 
+## Using local Ollama embeddings
+
+Run `ollama pull qwen3-embedding:0.6b`, then:
+
+```python
+from neuromorphic_rag.embedders import OllamaEmbedder
+from neuromorphic_rag.memory import NeuromorphicMemory
+
+embedder = OllamaEmbedder(model="qwen3-embedding:0.6b")
+memory = NeuromorphicMemory(embedder=embedder, vector_dim=1024)
+```
+
+Set `vector_dim` to your model's output size (`len(embedder("test"))`).
+--- 
+
 ## 🔌 Use as a Native MCP Server (Hermes / Claude / Cursor)
 
 ```json
