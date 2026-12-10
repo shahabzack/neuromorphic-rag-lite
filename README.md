@@ -6,6 +6,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Qdrant](https://img.shields.io/badge/Vector%20DB-Qdrant%20Hybrid-red.svg)](https://qdrant.tech/)
+[![Live Interactive Lab](https://img.shields.io/badge/Live%20Lab-rag.aether88.com-00d4ff)](https://rag.aether88.com)
 [![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Live%20Sandbox-yellow)](https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite)
 [![Aether Ecosystem](https://img.shields.io/badge/Ecosystem-Aether369QSAM-purple)](https://aether88.com)
 
