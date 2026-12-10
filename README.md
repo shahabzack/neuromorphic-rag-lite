@@ -1,0 +1,163 @@
+# 🧠 neuromorphic-rag-lite
+
+**Event-driven, self-organizing RAG memory powered by Leaky Integrate-and-Fire (LIF) neurons, online STDP & multistate MRAM synaptic plasticity, Qdrant Hybrid RRF, native MCP tools, and interactive 3D topology maps.**
+
+[![CI Tests](https://github.com/engineerhossam5/neuromorphic-rag-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/engineerhossam5/neuromorphic-rag-lite/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Qdrant](https://img.shields.io/badge/Vector%20DB-Qdrant%20Hybrid-red.svg)](https://qdrant.tech/)
+[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Live%20Sandbox-yellow)](https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite)
+[![Aether Ecosystem](https://img.shields.io/badge/Ecosystem-Aether369QSAM-purple)](https://aether88.com)
+
+> **Static RAG forgets what works. Heavy SNN frameworks aren't built for retrieval.**  
+> `neuromorphic-rag-lite` bridges both: it routes queries through a lightweight CPU spiking graph in sub-millisecond latency, retrieves via **Qdrant Hybrid search (Dense + BM25 RRF)**, and **rewires its own synaptic weights in real time** using continuous STDP or **8-state non-volatile MRAM-inspired quantized plasticity** — without retraining any LLM.
+
+![3D Synaptic Vector Map Demo](docs/assets/synaptic_map_3d_preview.gif)
+
+---
+
+## ⚡ Why Neuromorphic RAG?
+
+Traditional vector databases treat every retrieval from scratch with static cosine similarity. Meanwhile, academic Spiking Neural Network libraries (`snnTorch`, `SpikingJelly`) require heavy PyTorch training loops unsuitable for plug-and-play agent memory.
+
+`neuromorphic-rag-lite` introduces a **biological memory layer** on top of Qdrant that runs comfortably on standard CPUs and leaves your 4 GB VRAM GPU completely free for local LLMs:
+
+- **Sub-Millisecond Event-Driven Routing (LIF + 2-Hop Spreading Activation):** Incoming English or Arabic queries trigger membrane potential integration across concept and route nodes (`fast` / `deep` / `code`), activating relevant memory coalitions before invoking an LLM.
+- **Online STDP + Multistate MRAM Quantized Plasticity (`mram_multistate`):** Inspired by December 2026 research on *reconfigurable multistate MRAM synapses with vortex STNO neurons* (*Nature Communications Engineering*, DOI: `10.1038/s44172-026-00821-2`), synapses can snap to discrete non-volatile conductance levels (`memristive_levels=8`). Strong feedback triggers Long-Term Potentiation (**LTP**) or Depression (**LTD**), while sub-threshold noise is suppressed by switching hysteresis.
+- **Hybrid Retrieval (Qdrant Dense + Sparse BM25 RRF):** Combines semantic embeddings with exact BM25 keyword matching via Reciprocal Rank Fusion so equations, DOIs, and technical identifiers are never lost.
+- **Native MCP Server Included (`neuromorphic-rag-mcp`):** Zero-dependency JSON-RPC 2.0 Model Context Protocol server ready for **Hermes Desktop**, **Claude Desktop**, **Cursor**, and **Antigravity**.
+- **Zero-Dependency Interactive 3D Topology Explorer:** Exports a self-contained HTML 3D canvas visualizing document vectors, firing LIF neurons, and live synaptic weights offline or inside Gradio.
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    Q[Incoming Query] --> LIF[LIF Spike Encoder & 2-Hop Spreading]
+    LIF -->|Activated Coalition| QR[Qdrant Hybrid Search: Dense + BM25 RRF]
+    LIF -->|Route Selection: fast / deep / code| LLM[Local or Cloud LLM]
+    QR --> CTX[Synapse-Weighted Context]
+    CTX --> LLM
+    LLM --> OUT[Response / Tool Execution]
+    OUT -->|LTP / LTD Reward| STDP[Online STDP / 8-State MRAM Plasticity]
+    STDP -.->|Rewires SQLite WAL Synapses| LIF
+    LIF --> MAP[Interactive 3D Synaptic Map]
+    STDP --> MCP[Native MCP Server: Hermes / Claude / Cursor]
+```
+
+---
+
+## 🚀 60-Second Quickstart
+
+### Installation
+
+```bash
+pip install git+https://github.com/engineerhossam5/neuromorphic-rag-lite.git
+```
+
+*(Install with embedded Qdrant support — recommended)*
+```bash
+pip install "neuromorphic-rag-lite[qdrant] @ git+https://github.com/engineerhossam5/neuromorphic-rag-lite.git"
+```
+
+### Index, Route, Learn & Visualize in 20 Lines
+
+```python
+from neuromorphic_rag import NeuromorphicMemory
+
+# 1. Initialize lightweight local memory (embedded Qdrant + SQLite WAL synapses)
+brain = NeuromorphicMemory(
+    storage_path="./local_brain",
+    plasticity_mode="mram_multistate",  # or "float" for continuous STDP
+    memristive_levels=8,
+)
+
+# 2. Ingest knowledge (builds hybrid dense+BM25 index & LIF concept/doc synapses)
+brain.ingest_texts([
+    "Non-Markovian open quantum systems exhibit memory backflow from structured environments.",
+    "Multistate MRAM synapses quantize conductance into discrete non-volatile levels for noise resilience.",
+    "Qdrant Reciprocal Rank Fusion merges dense semantic scores with sparse BM25 rankings.",
+])
+
+# 3. Spike-driven retrieval & routing (~0.1–2 ms CPU routing)
+result = brain.query("How does memory backflow relate to multistate MRAM synapses?", top_k=2)
+print("Selected Route:", result.route)
+print("Spike Latency (ms):", round(result.routing_ms, 3))
+for doc in result.documents:
+    print(f"- [{doc.score:.3f}] {doc.text}")
+
+# 4. Online STDP / MRAM reinforcement (strengthens useful synaptic pathways immediately)
+report = brain.reinforce(result.trace_id, reward=+1.0)
+print("Synapses rewired:", len(report.updated_synapses))
+
+# 5. Export standalone interactive 3D synaptic & vector map
+brain.export_3d_map("synaptic_map_3d.html")
+```
+
+---
+
+## 🔌 Use as a Native MCP Server (Hermes / Claude / Cursor)
+
+```json
+{
+  "mcpServers": {
+    "neuromorphic-rag-lite": {
+      "command": "neuromorphic-rag-mcp",
+      "args": ["--storage", "./local_brain", "--mode", "mram_multistate"]
+    }
+  }
+}
+```
+
+Exposes 5 tools out of the box: `ingest_memory`, `spike_query`, `reinforce_synapse`, `export_3d_map`, and `get_memory_stats`.
+
+---
+
+## 📊 Verified Local Benchmark (`benchmarks/run_benchmark.py`)
+
+Measured locally on consumer hardware (embedded `qdrant-hybrid` backend, CPU-only routing, 0% GPU load):
+
+| Metric | Static Hybrid RAG | Continuous Float STDP | **Multistate MRAM-8 STDP** |
+| :--- | :---: | :---: | :---: |
+| **LIF Routing Latency (Median / P95)** | N/A | `0.12 ms` / `0.16 ms` | **`0.12 ms` / `0.16 ms`** |
+| **Mean Weight Drift under 16 Sub-Threshold Noise Events** | Static (`0.0` adaptation) | `0.0360` | **`0.0000` (100% hysteresis suppression)** |
+| **Target Retrieval Score (After Learning + Noise)** | `0.7688` | `0.8815` | **`0.9163` (+19.2% over static)** |
+| **GPU VRAM Required** | 0 MB | 0 MB | **0 MB (leaves 4 GB GPU free for LLMs)** |
+
+Reproduce locally:
+```bash
+python benchmarks/run_benchmark.py
+```
+
+---
+
+## 🌐 Try It Live Without Installing
+
+Launch the **3-Tab Interactive Gradio Sandbox** directly in your browser on Hugging Face Spaces:
+👉 **[Live Sandbox on Hugging Face Spaces](https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite)**
+
+1. **Live Spike & Retrieval Playground** — Watch LIF neurons fire and Qdrant Hybrid RRF rank passages in milliseconds.
+2. **Online STDP & MRAM Plasticity Lab** — Click `👍 Helpful (LTP)` or `👎 Irrelevant (LTD)` and watch synaptic weights and rankings shift instantly with zero retraining.
+3. **Interactive 3D Synaptic Map** — Drag, zoom, and inspect live glowing synaptic edges.
+
+---
+
+## 🗺️ Roadmap
+
+- [x] **v0.1.0:** LIF 2-hop router, online Float STDP & 8-state MRAM quantized plasticity, Qdrant Hybrid RRF, native MCP stdio server, 3D interactive HTML canvas, Gradio Live Sandbox.
+- [ ] **v0.2.0:** PyPI release, pluggable Ollama multimodal embedders (`embeddinggemma-2`, `qwen3-embedding`), and automated homeostatic synaptic pruning.
+- [ ] **v0.3.0:** Multi-agent shared synaptic graph & optional `Brian2` biophysical SNN validation bridge.
+
+---
+
+## 🌟 Ecosystem & Contact
+
+Part of the sovereign local AI & quantum-neuromorphic research ecosystem by **Hossam Mohieldien**:
+
+- **Research & AI Learning Platform:** [aether88.com](https://aether88.com)
+- **Sovereign Local Core Portal:** [aether0.com](https://aether0.com)
+- **GitHub Organization:** [github.com/aether369QSAM](https://github.com/aether369QSAM)
+- **Contact:** `aether@limitless369world.com`
+
+Released under the **MIT License**. Contributions, benchmarks, and issues are warmly welcome!

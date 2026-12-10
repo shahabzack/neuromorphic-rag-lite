@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.env
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+local_brain/
+synaptic_map_3d.html
+.DS_Store

@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuromorphic-rag-lite"
+version = "0.1.0"
+description = "Event-driven, self-organizing RAG memory powered by LIF neurons, online STDP & multistate MRAM plasticity, Qdrant Hybrid RRF, MCP, and interactive 3D topology maps."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Hossam Mohieldien (Aether369QSAM)", email = "aether@limitless369world.com"}
+]
+keywords = [
+    "neuromorphic-computing",
+    "spiking-neural-networks",
+    "stdp",
+    "mram",
+    "rag",
+    "qdrant",
+    "hybrid-search",
+    "agent-memory",
+    "mcp",
+    "local-llm"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+qdrant = ["qdrant-client>=1.10.0"]
+bio = ["brian2>=2.7.0"]
+demo = ["gradio>=4.44.0", "qdrant-client>=1.10.0"]
+dev = ["pytest>=8.0.0", "qdrant-client>=1.10.0"]
+
+[project.urls]
+Homepage = "https://aether88.com"
+Portal = "https://aether0.com"
+Repository = "https://github.com/engineerhossam5/neuromorphic-rag-lite"
+Organization = "https://github.com/aether369QSAM"
+"Live Demo" = "https://huggingface.co/spaces/engineerhossam5/neuromorphic-rag-lite"
+Issues = "https://github.com/engineerhossam5/neuromorphic-rag-lite/issues"
+
+[project.scripts]
+neuromorphic-rag-mcp = "neuromorphic_rag.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

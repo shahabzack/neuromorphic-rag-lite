@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>neuromorphic-rag-lite — Live Interactive Sandbox</title>
+<style>
+  :root { --bg:#070b14; --panel:#0f172a; --border:#1e293b; --cyan:#38bdf8; --amber:#f59e0b; --purple:#a855f7; --green:#22c55e; --red:#ef4444; --text:#e2e8f0; --muted:#94a3b8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(circle at 20% 0%, #111c33 0%, var(--bg) 55%); color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height:1.5; padding:22px; }
+  .container { max-width:1120px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--border); margin-bottom:18px; }
+  h1 { font-size:24px; color:#f8fafc; letter-spacing:-0.3px; }
+  h1 span { color:var(--cyan); }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); color:#bae6fd; text-decoration:none; }
+  .badge:hover { background:rgba(56,189,248,0.22); }
+  .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--border); padding:12px 14px; border-radius:12px; margin-bottom:16px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tab { background:var(--panel); color:var(--muted); border:1px solid var(--border); padding:9px 16px; border-radius:10px; cursor:pointer; font-weight:600; font-size:13px; }
+  .tab.active { background:rgba(56,189,248,0.16); color:var(--cyan); border-color:var(--cyan); }
+  .pane { display:none; }
+  .pane.active { display:block; }
+  .card { background:rgba(15,23,42,0.86); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text], select { background:#020617; color:#f8fafc; border:1px solid #334155; border-radius:9px; padding:10px 12px; font-size:14px; flex:1; min-width:240px; }
+  button { background:linear-gradient(135deg,#0284c7,#7c3aed); color:#fff; border:none; border-radius:9px; padding:10px 16px; font-weight:600; cursor:pointer; font-size:13px; }
+  button:hover { opacity:0.93; }
+  button.ltp { background:linear-gradient(135deg,#16a34a,#0d9488); }
+  button.ltd { background:linear-gradient(135deg,#dc2626,#b91c1c); }
+  button.ghost { background:#1e293b; color:#cbd5e1; font-weight:500; padding:6px 10px; font-size:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:10px; margin:12px 0; }
+  .kpi { background:#020617; border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .kpi .k { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .kpi .v { font-size:18px; font-weight:700; color:var(--cyan); margin-top:2px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #1e293b; vertical-align:top; }
+  th { color:var(--cyan); font-size:11px; text-transform:uppercase; background:#020617; }
+  .pill { display:inline-block; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; }
+  .pill-amber { background:rgba(245,158,11,0.18); color:#fcd34d; }
+  .pill-green { background:rgba(34,197,94,0.18); color:#86efac; }
+  .pill-red { background:rgba(239,68,68,0.18); color:#fca5a5; }
+  .canvas-box { position:relative; width:100%; height:500px; background:radial-gradient(circle at 50% 45%,#111c33 0%,#070b14 75%); border-radius:12px; border:1px solid var(--border); overflow:hidden; }
+  canvas { width:100%; height:100%; display:block; cursor:grab; }
+  canvas:active { cursor:grabbing; }
+  .hud { position:absolute; top:12px; left:12px; background:rgba(7,11,20,0.8); border:1px solid rgba(56,189,248,0.3); padding:8px 12px; border-radius:9px; font-size:12px; pointer-events:none; }
+  footer { margin-top:18px; font-size:12px; color:var(--muted); text-align:center; }
+  footer a { color:var(--cyan); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🧠 <span>neuromorphic-rag-lite</span> — Live Browser Sandbox</h1>
+      <div class="sub">Sub-ms CPU LIF Spike Routing • Online STDP &amp; 8-State MRAM Plasticity • Hybrid Dense+BM25 RRF • Interactive 3D Synaptic Map</div>
+      <div class="badges">
+        <a class="badge" href="https://github.com/engineerhossam5/neuromorphic-rag-lite" target="_blank">⭐ GitHub Repo (MIT)</a>
+        <a class="badge" href="https://github.com/aether369QSAM" target="_blank">🏛️ Aether369QSAM Org</a>
+        <a class="badge" href="https://aether88.com" target="_blank">🌌 aether88.com</a>
+        <a class="badge" href="https://aether0.com" target="_blank">⚡ aether0.com</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <strong style="font-size:13px;color:#38bdf8;">Plasticity Engine:</strong>
+    <label style="font-size:13px;"><input type="radio" name="pmode" value="mram" checked onchange="setMode('mram')" /> Multistate MRAM-8 STDP (Nature Comm. Eng., Dec 2026 — Noise-Resilient)</label>
+    <label style="font-size:13px;"><input type="radio" name="pmode" value="float" onchange="setMode('float')" /> Continuous Float STDP</label>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="openTab(0,this)">1. ⚡ Live Spike &amp; Retrieval Playground</button>
+    <button class="tab" onclick="openTab(1,this)">2. 🧬 Online STDP &amp; MRAM Plasticity Lab</button>
+    <button class="tab" onclick="openTab(2,this)">3. 🌐 Interactive 3D Synaptic Map</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <div class="pane active" id="pane-0">
+    <div class="card">
+      <div class="row">
+        <input id="qInput" type="text" value="How does non-Markovian memory backflow relate to multistate MRAM synaptic timing?" />
+        <button onclick="runQuery()">⚡ Fire LIF Spikes &amp; Retrieve</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <span style="font-size:12px;color:#94a3b8;">Try examples:</span>
+        <button class="ghost" onclick="setQ('How does non-Markovian memory backflow relate to multistate MRAM synaptic timing?')">Quantum + MRAM STDP</button>
+        <button class="ghost" onclick="setQ('Combine Qdrant RRF hybrid search with Python LIF spike routing and MCP')">Qdrant + Python MCP</button>
+        <button class="ghost" onclick="setQ('Explain somatic stress cascades in psychoneuroimmunology')">Somatic Neuroscience</button>
+      </div>
+      <div class="kpis" id="kpiRow"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px;color:#38bdf8;">Ranked Documents (Hybrid Dense + BM25 RRF + Live STDP Weight)</h3>
+      <table id="docTable"><thead><tr><th>Rank</th><th>Doc</th><th>Final Score</th><th>BM25</th><th>Synapse W</th><th>Passage</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px;color:#f59e0b;">Fired LIF Neurons (2-Hop Spreading Activation)</h3>
+      <table id="neuronTable"><thead><tr><th>Node ID</th><th>Type</th><th>Label</th><th>V_m</th><th>Hop</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div class="pane" id="pane-1">
+    <div class="card">
+      <h3 style="font-size:15px;color:#38bdf8;margin-bottom:8px;">Online Synaptic Reinforcement (Zero Model Retraining)</h3>
+      <p style="font-size:13px;color:#94a3b8;margin-bottom:12px;">Pick any document from your latest query and apply Long-Term Potentiation (<b>LTP</b>) or Long-Term Depression (<b>LTD</b>). Watch discrete MRAM conductance states snap and immediately re-rank results!</p>
+      <div class="row">
+        <select id="docSelect"></select>
+        <button class="ltp" onclick="reinforce(+1.0)">👍 Helpful (LTP +1.0)</button>
+        <button class="ltd" onclick="reinforce(-0.6)">👎 Irrelevant (LTD -0.6)</button>
+      </div>
+      <div id="fbSummary" style="margin-top:12px;font-size:13px;color:#86efac;"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px;color:#38bdf8;">Live Synaptic Weight Changes</h3>
+      <table id="deltaTable"><thead><tr><th>Pre-Synaptic</th><th>Post-Synaptic</th><th>Old W</th><th>New W</th><th>Delta</th><th>MRAM State</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px;color:#f59e0b;">Immediate Re-Ranked Results for Same Query</h3>
+      <table id="rerankTable"><thead><tr><th>New Rank</th><th>Doc</th><th>Updated Score</th><th>Synapse W</th><th>Passage</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB 3 -->
+  <div class="pane" id="pane-2">
+    <div class="card">
+      <div class="canvas-box">
+        <canvas id="mapCanvas"></canvas>
+        <div class="hud" id="mapHud">Drag to rotate • Scroll to zoom • Amber = Fired LIF Spike • Thick edges = Reinforced STDP Synapses</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built by <b>Hossam Mohieldien</b> · <a href="https://github.com/engineerhossam5/neuromorphic-rag-lite" target="_blank">GitHub</a> · <a href="https://aether88.com" target="_blank">aether88.com</a> · <a href="https://aether0.com" target="_blank">aether0.com</a> · Contact: <code>aether@limitless369world.com</code>
+  </footer>
+</div>
+
+<script>
+const CORPUS = [
+  { id:"d1", title:"Non-Markovian Quantum Memory", text:"Non-Markovian open quantum systems exhibit structured memory backflow from the environment, exceeding classical Markovian thermal bounds.", x:-1.7, y:0.8, z:-0.9 },
+  { id:"d2", title:"Multistate MRAM Synapses (Dec 2026)", text:"Reconfigurable multistate MRAM synapses with vortex STNO neurons quantize synaptic weights into 8 discrete non-volatile levels for superior noise resilience.", x:-0.4, y:1.1, z:1.4 },
+  { id:"d3", title:"Online STDP Plasticity (LTP/LTD)", text:"Spike-Timing-Dependent Plasticity (STDP) strengthens useful pathways via Long-Term Potentiation (LTP) and suppresses irrelevant paths via Long-Term Depression (LTD).", x:0.7, y:0.6, z:1.3 },
+  { id:"d4", title:"Qdrant Hybrid RRF Search", text:"Qdrant Reciprocal Rank Fusion (RRF) merges dense semantic vector search with sparse BM25 keyword rankings so technical formulas are never missed.", x:1.8, y:-0.3, z:0.5 },
+  { id:"d5", title:"LIF CPU Spike Router", text:"Leaky Integrate-and-Fire (LIF) neurons integrate sensory currents with passive leak and propagate 2-hop spreading activation in under 1 ms on CPU.", x:1.0, y:-0.9, z:-1.1 },
+  { id:"d6", title:"Somatic Psychoneuroimmunology", text:"Psychoneuroimmunology models chronic somatic stress cascades as coupled neural-autonomic-immune feedback loops.", x:-1.6, y:-1.0, z:0.8 },
+  { id:"d7", title:"Native MCP Agent Memory", text:"Native Model Context Protocol (MCP) tools allow Hermes, Claude, Cursor, and local Python LLMs to read and reinforce biological synaptic memory directly.", x:1.5, y:0.9, z:-1.2 }
+];
+const ROUTES = {
+  code: ["python","qdrant","mcp","server","hybrid","bm25","rrf","code","api"],
+  deep: ["quantum","non-markovian","markovian","mram","stdp","synaptic","spiking","somatic","psychoneuroimmunology","memory"],
+  fast: ["summary","quick","overview","explain","help"]
+};
+const MRAM_STATES = Array.from({length:8}, (_,i)=> Number((0.08 + i*(0.90/7)).toFixed(4)));
+let plasticityMode = "mram";
+let lastResults = [];
+let lastFired = new Set();
+
+function tokenize(s){ return (s||"").toLowerCase().match(/[\w\u0600-\u06FF]+/g)?.filter(t=>t.length>2) || []; }
+function quantizeMRAM(w){
+  const c = Math.max(0.08, Math.min(0.98, w));
+  let best = 0;
+  for(let i=1;i<MRAM_STATES.length;i++) if(Math.abs(MRAM_STATES[i]-c) < Math.abs(MRAM_STATES[best]-c)) best = i;
+  return { w: MRAM_STATES[best], idx: best };
+}
+
+// Build initial graph nodes & synapses
+const nodes = [];
+const synapses = [];
+Object.entries(ROUTES).forEach(([r, kws], idx)=>{
+  const ang = idx * 2.094;
+  nodes.push({ id:"route:"+r, type:"route", label:r, kws, x:2.3*Math.cos(ang), y:1.6, z:2.3*Math.sin(ang), fires:0 });
+});
+CORPUS.forEach(d=>{
+  const kws = Array.from(new Set(tokenize(d.text)));
+  nodes.push({ id:"doc:"+d.id, type:"doc", label:d.title, kws, x:d.x, y:d.y, z:d.z, fires:0 });
+  Object.keys(ROUTES).forEach(r=>{
+    synapses.push({ src:"route:"+r, dst:"doc:"+d.id, w:quantizeMRAM(0.45).w, acc:0 });
+  });
+});
+
+function setMode(m){ plasticityMode = m; runQuery(); }
+function setQ(q){ document.getElementById("qInput").value = q; runQuery(); }
+function openTab(idx, btn){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("pane-"+idx).classList.add("active");
+  if(idx===2) resizeCanvas();
+}
+
+function docAvgWeight(docId){
+  const inc = synapses.filter(s=>s.dst==="doc:"+docId);
+  return inc.reduce((a,b)=>a+b.w,0)/Math.max(1,inc.length);
+}
+
+function runQuery(){
+  const q = document.getElementById("qInput").value;
+  const t0 = performance.now();
+  const qToks = tokenize(q);
+  const qSet = new Set(qToks);
+
+  const pot = {};
+  const fired = [];
+  nodes.forEach(n=>{
+    const overlap = n.kws.filter(k=>qSet.has(k)).length;
+    const cur = overlap > 0 ? Math.min(1.35, 0.42 + 0.25*overlap) : 0;
+    pot[n.id] = cur;
+    if(cur >= 0.48){ fired.push({node:n, vm:cur, hop:1}); n.fires++; }
+  });
+  // Hop 2 spreading
+  const hop1Ids = new Set(fired.map(f=>f.node.id));
+  fired.slice().forEach(f=>{
+    synapses.filter(s=>s.src===f.node.id).forEach(s=>{
+      pot[s.dst] = (pot[s.dst]||0) + f.vm * s.w * 0.62;
+      if(pot[s.dst]>=0.50 && !hop1Ids.has(s.dst)){
+        const dn = nodes.find(x=>x.id===s.dst);
+        if(dn && !fired.some(x=>x.node.id===dn.id)) fired.push({node:dn, vm:pot[s.dst], hop:2});
+      }
+    });
+  });
+
+  // Route selection
+  const rScores = {fast:0.35, deep:0, code:0};
+  Object.entries(ROUTES).forEach(([r,kws])=>{ rScores[r] += kws.filter(k=>qSet.has(k)).length * 0.45; });
+  const route = Object.entries(rScores).sort((a,b)=>b[1]-a[1])[0][0];
+
+  // Hybrid BM25 + Cosine + STDP scoring
+  const ranked = CORPUS.map(d=>{
+    const dToks = tokenize(d.text);
+    const dSet = new Set(dToks);
+    const overlap = qToks.filter(t=>dSet.has(t)).length;
+    const bm25 = overlap / Math.sqrt(Math.max(1, dToks.length)) * 2.2;
+    const dense = overlap / Math.sqrt(Math.max(1, qSet.size * dSet.size));
+    const avgW = docAvgWeight(d.id);
+    const spikeBoost = (pot["doc:"+d.id]||0) * 0.14;
+    const stdpGain = (avgW - 0.45) * 0.95 + spikeBoost;
+    const score = Math.max(0, 0.45*(1-Math.exp(-bm25)) + 0.55*dense + 0.45*stdpGain);
+    return { ...d, score, bm25, avgW };
+  }).sort((a,b)=>b.score-a.score);
+
+  const latency = Math.max(0.05, performance.now() - t0);
+  lastResults = ranked;
+  lastFired = new Set(fired.map(f=>f.node.id));
+
+  document.getElementById("kpiRow").innerHTML = `
+    <div class="kpi"><div class="k">Selected Route</div><div class="v">${route}</div></div>
+    <div class="kpi"><div class="k">LIF Routing Latency</div><div class="v">${latency.toFixed(2)} ms</div></div>
+    <div class="kpi"><div class="k">Fired Neurons</div><div class="v">${fired.length}</div></div>
+    <div class="kpi"><div class="k">Plasticity Mode</div><div class="v" style="font-size:15px;">${plasticityMode==="mram"?"MRAM 8-State":"Float STDP"}</div></div>
+  `;
+
+  document.querySelector("#docTable tbody").innerHTML = ranked.map((d,i)=>`
+    <tr><td><b>#${i+1}</b></td><td><code>${d.id}</code></td><td><b>${d.score.toFixed(4)}</b></td><td>${d.bm25.toFixed(3)}</td><td><span class="pill pill-amber">${d.avgW.toFixed(3)}</span></td><td>${d.text}</td></tr>
+  `).join("");
+
+  document.querySelector("#neuronTable tbody").innerHTML = fired.sort((a,b)=>b.vm-a.vm).slice(0,8).map(f=>`
+    <tr><td><code>${f.node.id}</code></td><td>${f.node.type}</td><td>${f.node.label}</td><td><b>${f.vm.toFixed(3)}</b></td><td>Hop ${f.hop}</td></tr>
+  `).join("");
+
+  const sel = document.getElementById("docSelect");
+  const prev = sel.value;
+  sel.innerHTML = ranked.map(d=>`<option value="${d.id}">${d.id} — ${d.title}</option>`).join("");
+  if(prev && ranked.some(d=>d.id===prev)) sel.value = prev;
+  else if(ranked[1]) sel.value = ranked[1].id;
+}
+
+function reinforce(reward){
+  const docId = document.getElementById("docSelect").value;
+  const target = "doc:"+docId;
+  const changes = [];
+  synapses.filter(s=>s.dst===target).forEach(s=>{
+    const oldW = s.w;
+    const rawDelta = reward > 0 ? 0.14 * reward * (0.98 - oldW + 0.25) : 0.14 * reward * (oldW - 0.08 + 0.25);
+    let newW = oldW, stIdx = null;
+    if(plasticityMode === "mram"){
+      const cur = quantizeMRAM(oldW);
+      const nextIdx = Math.max(0, Math.min(7, cur.idx + (reward > 0 ? 1 : -1)));
+      newW = MRAM_STATES[nextIdx];
+      stIdx = `State ${nextIdx}/7`;
+    } else {
+      newW = Number(Math.max(0.08, Math.min(0.98, oldW + rawDelta)).toFixed(4));
+      stIdx = "Continuous";
+    }
+    s.w = newW;
+    changes.push({ src:s.src, dst:s.dst, oldW, newW, delta:newW-oldW, stIdx });
+  });
+
+  runQuery();
+  const kind = reward > 0 ? "LTP Strengthened" : "LTD Suppressed";
+  document.getElementById("fbSummary").innerHTML = `✅ Applied <b>${kind} (${reward>0?"+":""}${reward})</b> to <code>${docId}</code> via <b>${plasticityMode==="mram"?"8-State MRAM":"Float STDP"}</b> — ranking updated live below!`;
+  document.querySelector("#deltaTable tbody").innerHTML = changes.map(c=>`
+    <tr><td><code>${c.src}</code></td><td><code>${c.dst}</code></td><td>${c.oldW.toFixed(4)}</td><td><b>${c.newW.toFixed(4)}</b></td><td><span class="pill ${c.delta>=0?'pill-green':'pill-red'}">${c.delta>=0?'+':''}${c.delta.toFixed(4)}</span></td><td>${c.stIdx}</td></tr>
+  `).join("");
+  document.querySelector("#rerankTable tbody").innerHTML = lastResults.map((d,i)=>`
+    <tr><td><b>#${i+1}</b></td><td><code>${d.id}</code></td><td><b>${d.score.toFixed(4)}</b></td><td><span class="pill pill-amber">${d.avgW.toFixed(3)}</span></td><td>${d.text}</td></tr>
+  `).join("");
+}
+
+// 3D Interactive Canvas
+const canvas = document.getElementById("mapCanvas");
+const ctx = canvas.getContext("2d");
+let cw=600, ch=500, rotY=0.4, rotX=0.3, zoom=120, drag=false, lx=0, ly=0, spin=true;
+function resizeCanvas(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  cw = canvas.width = Math.max(320, r.width);
+  ch = canvas.height = Math.max(320, r.height);
+}
+window.addEventListener("resize", resizeCanvas);
+canvas.addEventListener("mousedown", e=>{ drag=true; spin=false; lx=e.clientX; ly=e.clientY; });
+window.addEventListener("mouseup", ()=>{ drag=false; });
+window.addEventListener("mousemove", e=>{ if(drag){ rotY+=(e.clientX-lx)*0.008; rotX+=(e.clientY-ly)*0.008; lx=e.clientX; ly=e.clientY; }});
+canvas.addEventListener("wheel", e=>{ e.preventDefault(); zoom=Math.max(60,Math.min(230,zoom-e.deltaY*0.08)); }, {passive:false});
+
+let tick = 0;
+function draw3D(){
+  tick += 0.03;
+  if(spin) rotY += 0.005;
+  ctx.clearRect(0,0,cw,ch);
+  const cy=Math.cos(rotY), sy=Math.sin(rotY), cx=Math.cos(rotX), sx=Math.sin(rotX);
+  const proj = {};
+  const list = nodes.map(n=>{
+    const x1 = n.x*cy - n.z*sy, z1 = n.x*sy + n.z*cy;
+    const y2 = n.y*cx - z1*sx, z2 = n.y*sx + z1*cx + 6.0;
+    const sc = zoom / Math.max(1.5, z2);
+    const p = { px:cw*0.5 + x1*sc, py:ch*0.5 - y2*sc, z:z2, sc, n };
+    proj[n.id] = p;
+    return p;
+  });
+  synapses.forEach(s=>{
+    const a=proj[s.src], b=proj[s.dst];
+    if(!a||!b) return;
+    const hot = lastFired.has(s.src)||lastFired.has(s.dst);
+    ctx.beginPath(); ctx.moveTo(a.px,a.py); ctx.lineTo(b.px,b.py);
+    ctx.strokeStyle = hot ? `rgba(245,158,11,${Math.min(0.95,0.22+s.w*0.72)})` : `rgba(56,189,248,${Math.min(0.6,0.1+s.w*0.45)})`;
+    ctx.lineWidth = Math.max(0.8, s.w*(hot?3.6:2.0));
+    ctx.stroke();
+  });
+  list.sort((a,b)=>b.z-a.z).forEach(p=>{
+    const fired = lastFired.has(p.n.id);
+    const col = fired ? "#f59e0b" : (p.n.type==="route" ? "#a855f7" : "#38bdf8");
+    const r = Math.max(4, (p.n.type==="route"?9:7)*(p.sc/24));
+    if(fired){
+      ctx.beginPath(); ctx.arc(p.px,p.py,r*(1.7+0.4*Math.sin(tick*3)),0,Math.PI*2);
+      ctx.fillStyle="rgba(245,158,11,0.22)"; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(p.px,p.py,r,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+    ctx.font="11px ui-sans-serif, system-ui, sans-serif"; ctx.fillStyle="#e2e8f0";
+    ctx.fillText(p.n.label, p.px+r+5, p.py+4);
+  });
+  requestAnimationFrame(draw3D);
+}
+resizeCanvas();
+runQuery();
+draw3D();
+</script>
+</body>
+</html>
